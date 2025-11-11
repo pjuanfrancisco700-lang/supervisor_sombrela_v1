@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Avance Sombrela – Mini</title>
+<style>
+  :root{
+    --bg:#0f1115;--panel:#151922;--muted:#97a3b6;--text:#e6edf3;--brand:#4f8cff;--ok:#16a34a;--warn:#f59e0b;--danger:#ef4444;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--text)}
+  .wrap{max-width:860px;margin:0 auto;padding:18px}
+  header{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{padding:10px 14px;border-radius:999px;background:#0c0f14;color:#b7c2d0;border:1px solid #222836;cursor:pointer}
+  .tab.active{background:var(--brand);color:white;border-color:transparent}
+  .card{background:var(--panel);border:1px solid #222836;border-radius:var(--radius);padding:16px}
+  .grid{display:grid;gap:12px}
+  @media(min-width:720px){.grid.cols-2{grid-template-columns:1fr 1fr}}
+  .kpi{display:flex;flex-direction:column;gap:8px}
+  .kpi h3{margin:0;font-size:14px;color:#b9c3d3;font-weight:600;letter-spacing:.2px}
+  .kpi .big{font-size:28px;font-weight:800}
+  .pill{font-size:12px;background:#0c0f14;border:1px solid #222836;border-radius:999px;padding:6px 10px;color:#bac6d8;display:inline-flex;gap:8px;align-items:center}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input,select,button,textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid #222836;background:#0c0f14;color:#dfe7f2}
+  button{cursor:pointer;font-weight:700}
+  button.primary{background:var(--brand);border-color:transparent;color:white}
+  button.ghost{background:#0c0f14}
+  button.ok{background:var(--ok);border-color:transparent;color:white}
+  button.warn{background:var(--warn);border-color:transparent;color:#0b0b0b}
+  button.danger{background:var(--danger);border-color:transparent;color:white}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid #232938;padding:10px;text-align:left}
+  tfoot td{border-top:1px solid #232938;font-weight:700}
+  small.muted{color:var(--muted)}
+  .right{margin-left:auto}
+  .status{font-size:13px;margin-top:10px}
+  .okmsg{color:#22c55e}
+  .errmsg{color:#ef4444}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="pill">Avance Sombrela – Mini</div>
+        <small class="muted">HTML único · sin dependencias</small>
+      </div>
+      <nav class="tabs" id="tabs"></nav>
+    </header>
+
+    <section id="view-resumen" class="view">
+      <div class="grid cols-2">
+        <div class="card kpi">
+          <h3>Avance general</h3>
+          <div class="big" id="kpi-avance">0%</div>
+          <div class="row">
+            <div class="pill">Total vendido: <strong id="kpi-total">Q 0.00</strong></div>
+            <div class="pill">Ruta: <strong id="kpi-ruta">—</strong></div>
+          </div>
+          <div class="row">
+            <button class="ok" id="btn-enviar">Enviar resumen al supervisor</button>
+            <button class="ghost right" id="btn-recalcular">Recalcular</button>
+          </div>
+          <div id="status" class="status"></div>
+        </div>
+        <div class="card kpi">
+          <h3>Proyección de cierre</h3>
+          <div class="big" id="kpi-proy">Q 0.00</div>
+          <div class="row">
+            <div class="pill">Presupuesto: <strong id="kpi-presu">Q 0.00</strong></div>
+            <div class="pill">Clientes con venta: <strong id="kpi-clientes">0</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-ventas" class="view" style="display:none">
+      <div class="card">
+        <h3 style="margin-top:0">Ingresar venta</h3>
+        <div class="grid cols-2">
+          <div>
+            <label>Fecha</label>
+            <input id="v-fecha" type="date" />
+          </div>
+          <div>
+            <label>Tipo</label>
+            <select id="v-tipo">
+              <option value="sin">Sin congelador</option>
+              <option value="con">Con congelador</option>
+            </select>
+          </div>
+          <div>
+            <label>Cliente</label>
+            <input id="v-cliente" type="text" placeholder="Nombre del cliente" />
+          </div>
+          <div>
+            <label>Monto (Q)</label>
+            <input id="v-monto" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="btn-add">Agregar venta</button>
+          <button class="danger right" id="btn-clear-ventas">Borrar ventas</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3 style="margin-top:0">Historial</h3>
+        <table id="tabla-ventas">
+          <thead>
+            <tr><th>Fecha</th><th>Tipo</th><th>Cliente</th><th>Monto</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr><td colspan="3">Totales</td><td id="tv-total">Q 0.00</td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-config" class="view" style="display:none">
+      <div class="card">
+        <h3 style="margin-top:0">Configuración</h3>
+        <div class="grid cols-2">
+          <div>
+            <label>Mes</label>
+            <input id="c-mes" placeholder="Noviembre" />
+          </div>
+          <div>
+            <label>Año</label>
+            <input id="c-anio" type="number" placeholder="2025" />
+          </div>
+          <div>
+            <label>Ruta</label>
+            <input id="c-ruta" placeholder="17029" />
+          </div>
+          <div>
+            <label>Días hábiles</label>
+            <input id="c-dias" type="number" placeholder="26" />
+          </div>
+          <div>
+            <label>Presupuesto general (Q)</label>
+            <input id="c-presu" type="number" inputmode="decimal" step="0.01" placeholder="2868" />
+          </div>
+          <div>
+            <label>Sync URL (Google Apps Script)</label>
+            <input id="c-url" placeholder="https://script.google.com/.../exec" />
+          </div>
+          <div>
+            <label>Token</label>
+            <input id="c-token" placeholder="secreto123" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="btn-save-config">Guardar configuración</button>
+          <button class="ghost right" id="btn-test">Probar API</button>
+        </div>
+        <div id="cfg-status" class="status"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+// --- Estado y utilidades ---
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+const fmtQ = n => `Q ${Number(n||0).toFixed(2)}`;
+const todayStr = () => new Date().toISOString().slice(0,10);
+
+const store = {
+  get cfg(){
+    return JSON.parse(localStorage.getItem('tv_cfg')||'{}');
+  },
+  set cfg(v){localStorage.setItem('tv_cfg', JSON.stringify(v));},
+  get ventas(){
+    return JSON.parse(localStorage.getItem('tv_ventas')||'[]');
+  },
+  set ventas(arr){localStorage.setItem('tv_ventas', JSON.stringify(arr));}
+};
+
+// --- Navegación ---
+const tabs = [
+  {id:'resumen', label:'Resumen'},
+  {id:'ventas', label:'Ventas'},
+  {id:'config', label:'Configuración'}
+];
+function renderTabs(){
+  const nav = $('#tabs');
+  nav.innerHTML = '';
+  const hash = location.hash.replace('#','') || 'resumen';
+  tabs.forEach(t=>{
+    const btn = document.createElement('button');
+    btn.className = 'tab'+(hash===t.id?' active':'');
+    btn.textContent = t.label;
+    btn.onclick = ()=>{location.hash = t.id; updateView();}
+    nav.appendChild(btn);
+  });
+}
+function updateView(){
+  renderTabs();
+  const hash = location.hash.replace('#','') || 'resumen';
+  $$('.view').forEach(v=>v.style.display='none');
+  $('#view-'+hash).style.display='block';
+}
+window.addEventListener('hashchange', updateView);
+
+// --- Config ---
+function loadConfigUI(){
+  const c = store.cfg;
+  $('#c-mes').value = c.mes||'';
+  $('#c-anio').value = c.anio||'';
+  $('#c-ruta').value = c.ruta||'';
+  $('#c-dias').value = c.diasHabiles||'';
+  $('#c-presu').value = c.presupuesto||'';
+  $('#c-url').value = c.url||'';
+  $('#c-token').value = c.token||'';
+}
+$('#btn-save-config').onclick = ()=>{
+  const cfg = {
+    mes: $('#c-mes').value.trim(),
+    anio: Number($('#c-anio').value||0),
+    ruta: $('#c-ruta').value.trim(),
+    diasHabiles: Number($('#c-dias').value||0),
+    presupuesto: Number($('#c-presu').value||0),
+    url: $('#c-url').value.trim(),
+    token: $('#c-token').value.trim()
+  };
+  store.cfg = cfg;
+  $('#cfg-status').textContent = 'Configuración guardada ✅';
+  recalc();
+};
+
+$('#btn-test').onclick = async ()=>{
+  const {url} = store.cfg; if(!url) return $('#cfg-status').textContent='Falta URL';
+  try{ const r = await fetch(url); const t = await r.text(); $('#cfg-status').textContent = 'Respuesta: '+t; }
+  catch(e){ $('#cfg-status').textContent = 'Error: '+e.message }
+};
+
+// --- Ventas ---
+function loadVentasUI(){
+  $('#v-fecha').value = todayStr();
+  renderTablaVentas();
+}
+
+$('#btn-add').onclick = ()=>{
+  const venta = {
+    id: crypto.randomUUID(),
+    fecha: $('#v-fecha').value||todayStr(),
+    tipo: $('#v-tipo').value, // 'con' | 'sin'
+    cliente: $('#v-cliente').value.trim(),
+    monto: Number($('#v-monto').value||0)
+  };
+  if(!venta.monto || !venta.cliente){ alert('Cliente y monto son obligatorios'); return; }
+  const arr = store.ventas; arr.unshift(venta); store.ventas = arr; renderTablaVentas(); recalc();
+  $('#v-cliente').value=''; $('#v-monto').value='';
+};
+$('#btn-clear-ventas').onclick = ()=>{ if(confirm('¿Borrar todas las ventas?')){ store.ventas = []; renderTablaVentas(); recalc(); } };
+
+function renderTablaVentas(){
+  const tbody = $('#tabla-ventas tbody');
+  tbody.innerHTML = '';
+  let total = 0;
+  store.ventas.forEach(v=>{
+    total += v.monto;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${v.fecha}</td><td>${v.tipo==='con'?'Con':'Sin'}</td><td>${v.cliente}</td><td>${fmtQ(v.monto)}</td><td><button class="ghost" data-id="${v.id}">Borrar</button></td>`;
+    tbody.appendChild(tr);
+  });
+  $('#tv-total').textContent = fmtQ(total);
+  tbody.querySelectorAll('button[data-id]').forEach(b=>{
+    b.onclick = ()=>{ const id=b.getAttribute('data-id'); store.ventas = store.ventas.filter(x=>x.id!==id); renderTablaVentas(); recalc(); };
+  });
+}
+
+// --- Cálculos ---
+function computeKPIs(cfg, ventas){
+  const total = ventas.reduce((a,v)=>a+Number(v.monto||0),0);
+  const clientes = new Set(ventas.map(v=>v.cliente)).size;
+  const diasUsados = Math.max(1, new Set(ventas.map(v=>v.fecha)).size);
+  const proy = diasUsados>0 ? (total/diasUsados * (Number(cfg.diasHabiles)||0)) : 0; // ✅ typo corregido
+  const avance = Number(cfg.presupuesto)? (total/Number(cfg.presupuesto)*100) : 0;
+  return { total, clientes, diasUsados, proy, avance };
+}
+
+function recalc(){
+  const cfg = store.cfg; const ventas = store.ventas;
+  const { total, clientes, proy, avance } = computeKPIs(cfg, ventas);
+
+  $('#kpi-total').textContent = fmtQ(total);
+  $('#kpi-ruta').textContent = cfg.ruta||'—';
+  $('#kpi-proy').textContent = fmtQ(proy);
+  $('#kpi-presu').textContent = fmtQ(cfg.presupuesto||0);
+  $('#kpi-clientes').textContent = String(clientes);
+  $('#kpi-avance').textContent = (Math.round(avance*10)/10)+'%';
+}
+$('#btn-recalcular').onclick = recalc;
+
+// --- Envío al supervisor (Apps Script) ---
+$('#btn-enviar').onclick = async ()=>{
+  const c = store.cfg; if(!c.url){ $('#status').innerHTML='<span class="errmsg">Falta Sync URL</span>'; return; }
+  const { total, proy, avance } = computeKPIs(c, store.ventas);
+
+  const payload = {
+    ruta: c.ruta||'',
+    avanceGeneralPct: Math.round(avance*10)/10,
+    totalVendidoQ: Number(total.toFixed(2)),
+    proyeccionQ: Number(proy.toFixed(2)),
+    mes: c.mes||'',
+    anio: c.anio||new Date().getFullYear(),
+    token: c.token||'',
+    origen: 'Termometro Mini'
+  };
+
+  $('#status').textContent = 'Enviando…';
+  try{
+    const r = await fetch(c.url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+    const data = await r.json();
+    if(data.ok){ $('#status').innerHTML = '<span class="okmsg">Enviado ✅ (fila '+(data.row||'?')+')</span>'; }
+    else{ $('#status').innerHTML = '<span class="errmsg">Error: '+(data.error||'desconocido')+'</span>'; }
+  }catch(err){ $('#status').innerHTML = '<span class="errmsg">Fallo de red: '+err.message+'</span>'; }
+};
+
+// --- Tests rápidos en consola ---
+function _runQuickTests(){
+  const t1 = computeKPIs({diasHabiles:26,presupuesto:2868}, [
+    {monto:100,fecha:'2025-11-10',cliente:'A'},
+    {monto:137,fecha:'2025-11-10',cliente:'B'},
+    {monto:108,fecha:'2025-11-10',cliente:'C'},
+    {monto:179,fecha:'2025-11-08',cliente:'D'},
+    {monto:235,fecha:'2025-11-07',cliente:'E'}
+  ]);
+  console.assert(Math.round(t1.total)===759,'total 759');
+  console.assert(t1.clientes===5,'5 clientes');
+  console.assert(Math.round(t1.proy)=== (Math.round((759/3*26))), 'proy formula');
+  console.assert(Math.round(t1.avance)===Math.round(759/2868*100),'avance %');
+
+  const t2 = computeKPIs({diasHabiles:0,presupuesto:0}, []);
+  console.assert(t2.total===0 && t2.proy===0 && t2.avance===0,'edge vacio');
+}
+// _runQuickTests(); // descomenta para probar en consola
+
+// --- Init ---
+(function init(){
+  renderTabs(); updateView(); loadConfigUI(); loadVentasUI(); recalc();
+})();
+</script>
+</body>
+</html>
